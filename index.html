@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCFHS Nursing Simulator | Ethic and Law Reggulation | Level 4</title>
+    <style>
+        :root {
+            --primary: #1a2a6c;
+            --secondary: #b21f1f;
+            --accent: #fdbb2d;
+            --bg: #f8f9fa;
+            --text: #333;
+            --success: #28a745;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            color: var(--text);
+        }
+
+        .screen { display: none; padding: 20px; max-width: 900px; margin: auto; }
+        .active { display: block; }
+
+        .welcome-card, .result-card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-top: 50px;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            width: 80%;
+            margin: 20px 0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .exam-header {
+            background: var(--primary);
+            color: white;
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-radius: 0 0 10px 10px;
+        }
+
+        .quiz-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+
+        .vignette {
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            border-left: 5px solid var(--secondary);
+            padding-left: 15px;
+        }
+
+        .options-grid { display: grid; gap: 12px; }
+
+        .opt {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #fff;
+            font-weight: 500;
+            text-align: left;
+        }
+
+        .opt:hover { background: #f0f4ff; border-color: var(--primary); }
+        .opt.selected { background: var(--primary); color: white; border-color: var(--primary); }
+
+        #rationale-area {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e7f3ff;
+            border-left: 5px solid var(--primary);
+            border-radius: 8px;
+            display: none;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .btn-start { background: var(--primary); color: white; }
+        .btn-next { background: var(--success); color: white; }
+        .btn-rationale { background: var(--accent); color: #333; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 20px auto;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen" class="screen active">
+        <div class="welcome-card">
+            <h1>SCFHS NURSING MOCK V3</h1>
+            <p>High-Level Clinical Vignettes | Ethic and Law Reggulation  (Level 4 Difficulty)</p>
+            <input type="text" id="candidate-name" placeholder="Enter Full Name">
+            <br>
+            <button class="btn btn-start" onclick="startExam()">Start Examination</button>
+        </div>
+    </div>
+
+    <div id="exam-screen" class="screen">
+        <div class="exam-header">
+            <div id="display-name">Candidate</div>
+            <div id="progress-text">Q 1/120</div>
+            <div id="timer-text">00:00</div>
+        </div>
+
+        <div class="quiz-card">
+            <div id="vignette" class="vignette">Loading question...</div>
+            <div id="options" class="options-grid"></div>
+
+            <div id="rationale-area"></div>
+
+            <div style="margin-top: 30px; display: flex; gap: 10px;">
+                <button class="btn btn-rationale" id="rat-btn" onclick="showRationale()" disabled>Show Rationale</button>
+                <button class="btn btn-next" id="next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <div class="result-card">
+            <h2>Results Summary</h2>
+            <div id="score-display" class="score-circle">0%</div>
+            <p id="feedback-text"></p>
+            <button class="btn btn-start" onclick="location.reload()">Restart</button>
+        </div>
+    </div>
+
+<script>
+    // DATA SOURCE (Replace/Add your 1-120 items here)
+    const rawQuestions = [
+    {
+            id: 1,
+            v: "A nurse is caring for a patient who is scheduled for an elective surgery. The patient states, 'I changed my mind; I don't want the surgery, but I'm afraid to tell the doctor.' Which ethical principle is the nurse upholding by advocating for the patient's right to refuse?",
+            a: "Beneficence.",
+            b: "Autonomy.",
+            c: "Justice.",
+            d: "Fidelity.",
+            k: "B",
+            str: "STR: Beneficence (A) as the nurse is doing what is best for the patient.",
+            scfhs: "SCFHS: (B) 'Ethical'. Autonomy is the right of the patient to make their own decisions about their medical care, even if it goes against the medical team's advice."
+        },
+        {
+            id: 2,
+            v: "A nurse is floating to a busy surgical unit and is assigned to a patient with a chest tube. The nurse has never managed a chest tube before. What is the most appropriate action?",
+            a: "Read the hospital's policy and procedure manual and proceed.",
+            b: "Inform the charge nurse of the lack of experience and request a brief orientation or reassignment.",
+            c: "Ask a nursing assistant to monitor the chest tube drainage.",
+            d: "Refuse the entire float assignment and go home.",
+            k: "B",
+            str: "STR: Read the manual (A) to learn quickly on the job.",
+            scfhs: "SCFHS: (B) 'Safe Action'. According to legal and ethical standards, a nurse must not perform tasks for which they are not competent. Reporting lack of experience ensures patient safety."
+        },
+        {
+            id: 3,
+            v: "Which task is most appropriate for a Registered Nurse (RN) to delegate to an Unlicensed Assistive Personnel (UAP)?",
+            a: "Assessing a patient's pain level after giving morphine.",
+            b: "Recording the intake and output (I&O) for a stable patient.",
+            c: "Teaching a patient how to use an incentive spirometer.",
+            d: "Evaluating the effectiveness of a new blood pressure medication.",
+            k: "B",
+            str: "STR: Teaching the patient (C) because it is a simple task.",
+            scfhs: "SCFHS: (B) 'Delegation'. Evaluation (D), Assessment (A), and Teaching (C) cannot be delegated to a UAP. They are restricted to the RN scope of practice (EAT mnemonic)."
+        },
+        {
+            id: 4,
+            v: "An older adult patient is brought to the emergency department with multiple bruises in various stages of healing and appears malnourished. What is the nurse's primary legal obligation?",
+            a: "Confront the family members about the suspected abuse.",
+            b: "Report the findings to the appropriate local authorities or social services.",
+            c: "Document the bruises and wait for the doctor to decide.",
+            d: "Ask the patient if they are being abused in front of the family.",
+            k: "B",
+            str: "STR: Wait for the doctor (C) to make a medical diagnosis of abuse.",
+            scfhs: "SCFHS: (B) 'Legal'. Nurses are 'Mandated Reporters'. Suspicion of elder or child abuse must be reported to authorities according to the law, regardless of proof."
+        },
+        {
+            id: 5,
+            v: "A nurse discovers a medication error was made during the previous shift. The patient is stable. What is the first action the nurse should take?",
+            a: "Notify the nurse who made the error so they can fix it.",
+            b: "Assess the patient's vital signs and clinical status immediately.",
+            c: "Fill out an incident report and place it in the patient's chart.",
+            d: "Ignore the error since the patient is fine.",
+            k: "B",
+            str: "STR: Fill out an incident report (C) to document the mistake.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Patient safety is the priority. The nurse must first assess the patient (B) before notifying the physician or filing reports."
+        },
+        {
+            id: 6,
+            v: "A patient's family asks the nurse for the medical results of their 20-year-old son, who is currently conscious and oriented. How should the nurse respond to maintain 'Confidentiality'?",
+            a: "Provide the results since they are the immediate family.",
+            b: "Inform the family that the patient must give explicit consent for the release of information.",
+            c: "Tell the family to look at the chart when the nurse is not looking.",
+            d: "Give the information only to the patient's father.",
+            k: "B",
+            str: "STR: Provide the results (A) because they are family.",
+            scfhs: "SCFHS: (B) 'Confidentiality'. Under HIPAA/Privacy laws, adult patients have the right to privacy. Information cannot be shared without the patient's permission."
+        },
+        {
+            id: 7,
+            v: "A nurse is caring for a terminally ill patient who has a 'Do Not Resuscitate' (DNR) order. The patient stops breathing. What is the correct nursing action?",
+            a: "Call a 'Code Blue' immediately.",
+            b: "Provide comfort care and allow the patient to die naturally.",
+            c: "Start chest compressions until the doctor arrives.",
+            d: "Administer emergency oxygen and epinephrine.",
+            k: "B",
+            str: "STR: Start chest compressions (C) until a doctor confirms the death.",
+            scfhs: "SCFHS: (B) 'Legal'. A DNR order means no CPR or life-saving measures should be started. The nurse should provide supportive care (comfort measures) and notify the physician."
+        },
+        {
+            id: 8,
+            v: "During a staff meeting, a nurse criticizes another nurse's competence in front of the team, using false statements that damage the colleague's reputation. This is an example of:",
+            a: "Assault.",
+            b: "Slander.",
+            c: "Libel.",
+            d: "Battery.",
+            k: "B",
+            str: "STR: Libel (C) because it is professional criticism.",
+            scfhs: "SCFHS: (B) 'Legal'. Slander is the oral/spoken form of defamation. Libel (C) is the written form. Both involve false statements that damage a person's reputation."
+        },
+        {
+            id: 9,
+            v: "A nurse is preparing to witness a patient signing an 'Informed Consent' for surgery. What is the nurse's primary responsibility in this process?",
+            a: "Explaining the risks and benefits of the surgery to the patient.",
+            b: "Verifying that the patient is signing the form voluntarily and appears competent.",
+            c: "Deciding if the patient actually needs the surgery.",
+            d: "Describing alternative treatments to the patient.",
+            k: "B",
+            str: "STR: Explaining the risks (A) as part of the education role.",
+            scfhs: "SCFHS: (B) 'Legal'. The physician is responsible for explaining the procedure (A). The nurse witnesses the signature (B) and ensures the patient is the one signing."
+        },
+        {
+            id: 10,
+            v: "A nurse refuses to follow a physician's order because it is clearly outside the safe dosage range for a pediatric patient. This action is an example of:",
+            a: "Insubordination.",
+            b: "Professional Accountability.",
+            c: "Negligence.",
+            d: "Abandonment.",
+            k: "B",
+            str: "STR: Insubordination (A) because the nurse must follow orders.",
+            scfhs: "SCFHS: (B) 'Ethical'. Nurses are legally and professionally accountable for the medications they administer. Following an unsafe order makes the nurse liable for negligence."
+        },
+        {
+            id: 11,
+            v: "A nurse is assigned to four patients. Which patient should the nurse assess first?",
+            a: "A patient scheduled for discharge in 2 hours.",
+            b: "A patient complaining of sudden chest pain and shortness of breath.",
+            c: "A patient who needs a dressing change for a chronic ulcer.",
+            d: "A patient requesting a scheduled pain medication for chronic back pain.",
+            k: "B",
+            str: "STR: A patient scheduled for discharge (A) to free up the bed.",
+            scfhs: "SCFHS: (B) 'Priority'. Using the ABC (Airway, Breathing, Circulation) framework, the patient with chest pain/shortness of breath is the most unstable and must be seen first."
+        },
+        {
+            id: 12,
+            v: "A nurse administers an injection to a competent patient who has explicitly refused the medication. This legal tort is called:",
+            a: "Assault.",
+            b: "Battery.",
+            c: "False Imprisonment.",
+            d: "Malpractice.",
+            k: "B",
+            str: "STR: Assault (A) because it is a threat.",
+            scfhs: "SCFHS: (B) 'Legal'. Battery is the intentional and unwarranted touching of another person without consent. Assault (A) is the threat of such contact."
+        },
+        {
+            id: 13,
+            v: "An Unlicensed Assistive Personnel (UAP) reports to the nurse that a patient's blood pressure is 180/100 mmHg. What should the nurse do next?",
+            a: "Tell the UAP to repeat the measurement in 30 minutes.",
+            b: "Immediately go and re-assess the patient's blood pressure and clinical status.",
+            c: "Document the value in the chart and notify the doctor later.",
+            d: "Ask the UAP if they think the patient is okay.",
+            k: "B",
+            str: "STR: Tell the UAP to repeat it (A) to ensure accuracy.",
+            scfhs: "SCFHS: (B) 'Safe Action'. While data collection can be delegated, an abnormal finding must be validated by the RN through direct assessment."
+        },
+        {
+            id: 14,
+            v: "A patient is being discharged and asks for a copy of their medical records. What is the nurse's best response?",
+            a: "The records belong to the hospital and you cannot have them.",
+            b: "You have a legal right to access your records; I will show you how to request them through the medical records department.",
+            c: "I can print them for you right now from the nursing station.",
+            d: "Only your lawyer is allowed to see your records.",
+            k: "B",
+            str: "STR: Print them right now (C) to be helpful.",
+            scfhs: "SCFHS: (B) 'Legal'. Patients have the right to access their information, but there is a formal administrative process (B) to ensure privacy and security."
+        },
+        {
+            id: 15,
+            v: "A nurse provides the wrong medication to a patient, resulting in a severe allergic reaction. The nurse's failure to follow the 'Rights of Medication Administration' is an example of:",
+            a: "Fidelity.",
+            b: "Negligence/Malpractice.",
+            c: "Justice.",
+            d: "Assault.",
+            k: "B",
+            str: "STR: Fidelity (A) as the nurse failed their duty.",
+            scfhs: "SCFHS: (B) 'Legal'. Malpractice occurs when a professional fails to follow the standard of care, resulting in actual harm to the patient."
+        },
+        {
+            id: 16,
+            v: "A nurse is caring for a patient from a different culture who refuses a blood transfusion based on religious beliefs. What is the most appropriate action?",
+            a: "Give the transfusion anyway while the patient is sleeping.",
+            b: "Respect the patient's decision and notify the healthcare provider.",
+            c: "Try to convince the patient that they will die without it.",
+            d: "Call the patient's religious leader to change the patient's mind.",
+            k: "B",
+            str: "STR: Convince the patient (C) to save their life.",
+            scfhs: "SCFHS: (B) 'Ethical'. Cultural competence and autonomy require the nurse to respect a competent adult's refusal of treatment, even if it is life-saving."
+        },
+        {
+            id: 17,
+            v: "A nurse is documenting in a patient's paper medical record and makes an error. What is the correct way to correct it?",
+            a: "Use white-out to cover the error and write over it.",
+            b: "Draw a single line through the error, write 'error' or 'void', and initial it.",
+            c: "Scribble over the error until it is unreadable.",
+            d: "Tear out the page and start over.",
+            k: "B",
+            str: "STR: Use white-out (A) so the chart looks clean.",
+            scfhs: "SCFHS: (B) 'Legal'. To maintain the integrity of a legal document, errors must remain visible but marked as incorrect (B). Hiding errors (A, C) can look like tampering in court."
+        },
+        {
+            id: 18,
+            v: "Which principle is being applied when a nurse ensures that all patients on the unit receive the same quality of care regardless of their socioeconomic status?",
+            a: "Veracity.",
+            b: "Justice.",
+            c: "Non-maleficence.",
+            d: "Autonomy.",
+            k: "B",
+            str: "STR: Veracity (A) as the nurse is being truthful.",
+            scfhs: "SCFHS: (B) 'Ethical'. Justice refers to fairness and the equal distribution of resources and care among all patients."
+        },
+        {
+            id: 19,
+            v: "A nurse overhears a nursing assistant talking about a patient's diagnosis in the hospital cafeteria. What is the nurse's priority action?",
+            a: "Join the conversation to clarify some facts.",
+            b: "Quietly pull the nursing assistant aside and remind them about patient confidentiality and hospital policy.",
+            c: "Report the assistant to the police immediately.",
+            d: "Ignore it since it's a public place.",
+            k: "B",
+            str: "STR: Join the conversation (A) to make sure they have the right info.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Protecting patient privacy is a legal duty. The nurse should intervene immediately to stop the breach and educate the staff member."
+        },
+        {
+            id: 20,
+            v: "A nurse is caring for a patient who is very agitated and wants to leave the hospital against medical advice (AMA). The nurse tells the patient, 'If you don't stay in bed, I will tie you down.' This is an example of:",
+            a: "Battery.",
+            b: "Assault.",
+            c: "Veracity.",
+            d: "Beneficence.",
+            k: "B",
+            str: "STR: Battery (A) because the nurse threatened to touch the patient.",
+            scfhs: "SCFHS: (B) 'Legal'. Assault is a threat that makes a person fear harmful or offensive contact. If the nurse actually tied the patient down without a medical order, it would be battery."
+        },
+      {
+            id: 21,
+            v: "A nurse manager is reviewing the code of ethics. Which action best describes the principle of 'Non-maleficence'?",
+            a: "Providing a patient with a requested pain medication on time.",
+            b: "Performing a skin assessment to prevent pressure ulcers in a bedbound patient.",
+            c: "Ensuring all patients have access to the same medical resources.",
+            d: "Allowing a patient to choose their own diet from the hospital menu.",
+            k: "B",
+            str: "STR: Providing pain medication (A) as it does good for the patient.",
+            scfhs: "SCFHS: (B) 'Ethical'. Non-maleficence means 'do no harm'. Preventing a complication (like a pressure ulcer) is a direct action to avoid harming the patient."
+        },
+        {
+            id: 22,
+            v: "A patient is admitted for a high-risk procedure. The nurse notices the patient is confused about the surgery's potential complications. What is the priority nursing action?",
+            a: "Ask the patient's spouse to explain the complications.",
+            b: "Notify the surgeon that the patient needs further clarification before signing the consent.",
+            c: "Explain the complications to the patient in simple terms.",
+            d: "Tell the patient not to worry because the surgeon is very experienced.",
+            k: "B",
+            str: "STR: Explain the complications (C) to save time and educate the patient.",
+            scfhs: "SCFHS: (B) 'Legal'. While nurses can reinforce teaching, the legal responsibility to explain risks and complications lies with the surgeon. If the patient is confused, the consent is not 'informed'."
+        },
+        {
+            id: 23,
+            v: "A nurse is caring for a patient who is a famous local politician. A coworker from another department asks, 'Is it true he was admitted for a drug overdose?' What is the nurse's best response?",
+            a: "Yes, but please keep it a secret.",
+            b: "I am not allowed to discuss any patient's information; please respect his privacy.",
+            c: "You should check the computer system if you are curious.",
+            d: "He is actually here for a heart condition, not an overdose.",
+            k: "B",
+            str: "STR: Tell the truth about the heart condition (D) to stop the rumors.",
+            scfhs: "SCFHS: (B) 'Confidentiality'. The nurse must protect the privacy of all patients regardless of their public status. Confirming or denying a specific diagnosis to an unauthorized person is a breach."
+        },
+        {
+            id: 24,
+            v: "Which situation represents 'False Imprisonment'?",
+            a: "Using a bed alarm for a patient at high risk for falls.",
+            b: "Keeping a competent patient from leaving the hospital by locking their room door.",
+            c: "Placing a patient in soft wrist restraints with a valid physician's order.",
+            d: "Assisting a patient into a wheelchair against their will for a walk.",
+            k: "B",
+            str: "STR: Assisting a patient for a walk (D) as it is for their health.",
+            scfhs: "SCFHS: (B) 'Legal'. False imprisonment is the unjustifiable detention of a person without legal warrant. Locking a competent person in a room (B) is a direct violation."
+        },
+        {
+            id: 25,
+            v: "A nurse observes a colleague arriving at work with slurred speech and the smell of alcohol on their breath. What is the nurse's first responsibility?",
+            a: "Call the colleague's family to take them home.",
+            b: "Report the observation immediately to the nursing supervisor/manager.",
+            c: "Tell the colleague to drink coffee and start their shift.",
+            d: "Cover for the colleague's patients until they feel better.",
+            k: "B",
+            str: "STR: Cover for the colleague (D) to maintain team harmony.",
+            scfhs: "SCFHS: (B) 'Safe Action'. An impaired nurse poses a direct threat to patient safety. The nurse has a legal and ethical duty to report this through the proper chain of command (B)."
+        },
+        {
+            id: 26,
+            v: "A nurse is caring for an elderly patient who has no 'Advanced Directive'. The patient's children are arguing about whether to start life-sustaining treatment. What is the nurse's best role?",
+            a: "Decide which child is right based on the patient's past comments.",
+            b: "Facilitate a meeting with the ethics committee and a social worker to support the family.",
+            c: "Tell the family they must agree within one hour or the doctor will decide.",
+            d: "Follow the orders of the eldest child only.",
+            k: "B",
+            str: "STR: Follow the eldest child (D) as they are the next of kin.",
+            scfhs: "SCFHS: (B) 'Ethical'. When family conflict occurs regarding end-of-life care, the nurse acts as an advocate and facilitator, often involving an ethics committee for resolution."
+        },
+        {
+            id: 27,
+            v: "A nurse is delegating tasks to a Licensed Practical Nurse (LPN/VN). Which task is appropriate for the LPN scope of practice?",
+            a: "Starting the first dose of a high-risk IV chemotherapy agent.",
+            b: "Administering a scheduled oral antibiotic to a stable patient.",
+            c: "Developing the initial nursing care plan for a new admission.",
+            d: "Performing an admission assessment on a critically ill patient.",
+            k: "B",
+            str: "STR: Performing admission assessment (D) because they are trained nurses.",
+            scfhs: "SCFHS: (B) 'Delegation'. LPNs can administer most medications (non-high-risk) and care for stable patients. Initial assessments (D) and care plans (C) are RN responsibilities."
+        },
+        {
+            id: 28,
+            v: "A nurse fails to raise the side rails for a confused patient, and the patient falls and fractures their hip. In a lawsuit, the nurse's action is classified as:",
+            a: "Slander.",
+            b: "Negligence.",
+            c: "Battery.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Battery (C) because the patient was injured physically.",
+            scfhs: "SCFHS: (B) 'Legal'. Negligence is the failure to provide the standard of care that a reasonably prudent nurse would provide in a similar situation, resulting in harm."
+        },
+        {
+            id: 29,
+            v: "A patient tells the nurse, 'I have a living will that says no intubation.' During a respiratory arrest, the nurse tells the team to proceed with intubation anyway. Which principle did the nurse violate?",
+            a: "Beneficence.",
+            b: "Autonomy.",
+            c: "Non-maleficence.",
+            d: "Justice.",
+            k: "B",
+            str: "STR: Beneficence (A) as the nurse was trying to save a life.",
+            scfhs: "SCFHS: (B) 'Ethical'. A 'Living Will' is a legal document expressing the patient's wishes. Ignoring it violates the patient's autonomy and right to self-determination."
+        },
+        {
+            id: 30,
+            v: "A nurse is documenting a patient's behavior. Which entry is the most 'Objective' and legally sound?",
+            a: "The patient is being very difficult and rude today.",
+            b: "The patient shouted 'I hate this place' and threw a water pitcher on the floor.",
+            c: "The patient appears to be depressed and uncooperative.",
+            d: "The patient is clearly seeking attention by complaining of pain.",
+            k: "B",
+            str: "STR: The patient appears depressed (C) as it describes their mood.",
+            scfhs: "SCFHS: (B) 'Legal'. Documentation must be objective and factual. Using direct quotes (B) and describing specific actions is better than using subjective labels (A, C, D)."
+        },
+        {
+            id: 31,
+            v: "Which ethical principle is involved when a nurse tells a patient the truth about their terminal diagnosis even though it is difficult?",
+            a: "Fidelity.",
+            b: "Veracity.",
+            c: "Beneficence.",
+            d: "Privacy.",
+            k: "B",
+            str: "STR: Fidelity (A) as the nurse is being loyal to the patient.",
+            scfhs: "SCFHS: (B) 'Ethical'. Veracity is the obligation to tell the truth and not intentionally deceive or mislead patients."
+        },
+        {
+            id: 32,
+            v: "A nurse is caring for a patient who is a minor and needs surgery. The parents are divorced, but the mother has sole legal custody. Who must sign the consent form?",
+            a: "The father, as he is the head of the family.",
+            b: "The mother only.",
+            c: "Both parents must sign.",
+            d: "The minor can sign for themselves if they are over 12.",
+            k: "B",
+            str: "STR: Both parents (C) to avoid legal issues between them.",
+            scfhs: "SCFHS: (B) 'Legal'. Consent for a minor must be obtained from the legal guardian. Since the mother has sole legal custody, her signature is the legal requirement."
+        },
+        {
+            id: 33,
+            v: "A nurse accidentally gives the wrong dose of insulin but the patient's blood sugar remains normal. Does this meet all the criteria for 'Malpractice'?",
+            a: "Yes, because an error occurred.",
+            b: "No, because there was no actual injury or harm to the patient.",
+            c: "Yes, because insulin is a high-alert medication.",
+            d: "No, because the nurse didn't mean to do it.",
+            k: "B",
+            str: "STR: Yes (A) because the standard of care was breached.",
+            scfhs: "SCFHS: (B) 'Legal'. For malpractice to be proven, four elements must exist: Duty, Breach of Duty, Causation, and **Harm/Injury**. Without harm, it is an error but not malpractice."
+        },
+        {
+            id: 34,
+            v: "A nurse is asked to perform a procedure that is permitted by the Hospital Policy but forbidden by the State's Nurse Practice Act. What should the nurse do?",
+            a: "Follow the hospital policy as they are the employer.",
+            b: "Refuse to perform the procedure.",
+            c: "Perform the procedure but don't document it.",
+            d: "Ask the doctor to watch while the nurse does it.",
+            k: "B",
+            str: "STR: Follow hospital policy (A) to keep the job.",
+            scfhs: "SCFHS: (B) 'Legal'. The Nurse Practice Act is the law. Laws always take precedence over employer policies. Performing the task would be an illegal act."
+        },
+        {
+            id: 35,
+            v: "A patient is in a clinical trial for a new drug. The patient says, 'I want to stop, but I already signed the paper.' What is the nurse's best response?",
+            a: "You must finish the trial since you signed the contract.",
+            b: "You have the right to withdraw from the study at any time.",
+            c: "You will have to pay for the medication if you stop now.",
+            d: "I will have to check with the drug company first.",
+            k: "B",
+            str: "STR: You must finish (A) because a signature is legally binding.",
+            scfhs: "SCFHS: (B) 'Ethical'. Informed consent for research includes the right of the participant to withdraw at any time without penalty or loss of benefits."
+        },
+        {
+            id: 36,
+            v: "Which action by the nurse is a violation of the patient's 'Right to Privacy'?",
+            a: "Closing the curtain during a physical examination.",
+            b: "Allowing a nursing student to observe a procedure without the patient's permission.",
+            c: "Placing a 'Fall Risk' sign near the patient's bed.",
+            d: "Discussing the patient's care with the attending physician.",
+            k: "B",
+            str: "STR: Placing a Fall Risk sign (C) as it labels the patient.",
+            scfhs: "SCFHS: (B) 'Ethical'. Patients have the right to decide who can observe their care. Students or observers must be introduced and the patient's permission obtained."
+        },
+        {
+            id: 37,
+            v: "A nurse is assigned to a patient who has been diagnosed with a highly contagious disease. The nurse refuses to care for the patient due to fear of infection. This is a violation of which principle?",
+            a: "Autonomy.",
+            b: "Fidelity (Duty to Care).",
+            c: "Veracity.",
+            d: "Justice.",
+            k: "B",
+            str: "STR: Autonomy (A) because the nurse has a right to be safe.",
+            scfhs: "SCFHS: (B) 'Ethical'. When a nurse accepts a license, they accept a professional 'duty to care'. Refusing an assignment based on the patient's diagnosis is an ethical breach."
+        },
+        {
+            id: 38,
+            v: "What is the primary purpose of an 'Incident Report' (Occurrence Report)?",
+            a: "To punish the staff member who made the error.",
+            b: "To provide a basis for quality improvement and identify system failures.",
+            c: "To provide evidence for the patient's lawyer in a lawsuit.",
+            d: "To document the event in the patient's permanent medical record.",
+            k: "B",
+            str: "STR: Document in the permanent record (D).",
+            scfhs: "SCFHS: (B) 'Safe Action'. Incident reports are internal tools for risk management (B). They should **never** be mentioned in the patient's chart or used for punishment."
+        },
+        {
+            id: 39,
+            v: "A nurse is caring for a patient who is an 'Organ Donor'. The patient is declared brain dead. Which action is the priority for the nurse?",
+            a: "Turn off the ventilator immediately.",
+            b: "Maintain the patient's hemodynamic stability and oxygenation until organ procurement is ready.",
+            c: "Notify the family to take the body home.",
+            d: "Call the local funeral home.",
+            k: "B",
+            str: "STR: Turn off the ventilator (A) because the patient is dead.",
+            scfhs: "SCFHS: (B) 'Safe Action'. To keep the organs viable for transplant, the donor must be maintained on life support (B) until the surgical team arrives for procurement."
+        },
+        {
+            id: 40,
+            v: "A nurse manager notes that a staff nurse is frequently 'borrowing' narcotics from the floor stock for patients but not documenting their use. What should the manager do first?",
+            a: "Wait and see if it happens again.",
+            b: "Conduct a private meeting with the nurse to discuss the discrepancy and follow hospital policy for drug diversion.",
+            c: "Report the nurse to the police immediately.",
+            d: "Tell other nurses to watch that nurse closely.",
+            k: "B",
+            str: "STR: Report to the police (C) as it is a criminal act.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Management must address suspected drug diversion immediately (B) following due process and internal policies to ensure patient safety and nurse support."
+        },
+        {
+            id: 41,
+            v: "A nurse is caring for a patient who is a victim of a gunshot wound. The police arrive and ask for the bullet removed during surgery. What is the nurse's action?",
+            a: "Give the bullet to the police immediately.",
+            b: "Follow the hospital's chain of custody protocol for forensic evidence.",
+            c: "Throw the bullet away as it is medical waste.",
+            d: "Tell the police to get a warrant first.",
+            k: "B",
+            str: "STR: Give the bullet immediately (A) to help the investigation.",
+            scfhs: "SCFHS: (B) 'Legal'. Physical evidence (forensics) must be handled through a 'Chain of Custody' (B) to remain valid in court. This includes proper labeling, sealing, and signatures."
+        },
+        {
+            id: 42,
+            v: "A nurse is assigned to care for a patient who is the suspect in a high-profile criminal case. How should the nurse provide care?",
+            a: "Provide the same standard of care as any other patient.",
+            b: "Provide only the minimum care required by law.",
+            c: "Allow the police to dictate the nursing care plan.",
+            d: "Refuse the assignment based on personal morals.",
+            k: "B",
+            str: "STR: Provide minimum care (B) because of the patient's history.",
+            scfhs: "SCFHS: (B) 'Ethical'. The principle of Justice (B) and the nursing code of ethics require that care be provided based on need, not on the patient's social or legal standing."
+        },
+        {
+            id: 43,
+            v: "Which document provides the legal 'Scope of Practice' for nurses in a specific jurisdiction?",
+            a: "The Hospital Policy Manual.",
+            b: "The Nurse Practice Act.",
+            c: "The Code of Ethics for Nurses.",
+            d: "The Physician's Standing Orders.",
+            k: "B",
+            str: "STR: The Hospital Policy Manual (A).",
+            scfhs: "SCFHS: (B) 'Legal'. Each state or country has a Nurse Practice Act (B) that defines what a nurse can and cannot do legally."
+        },
+        {
+            id: 44,
+            v: "A patient's family offers a nurse a large sum of money as a 'thank you' for the excellent care provided. What is the nurse's best action?",
+            a: "Accept the money and share it with the team.",
+            b: "Politely decline the gift and explain that it is against professional policy.",
+            c: "Accept the money but donate it to a charity in the patient's name.",
+            d: "Ask the manager if it's okay to take it.",
+            k: "B",
+            str: "STR: Accept and donate it (C).",
+            scfhs: "SCFHS: (B) 'Ethical'. Accepting large gifts or money creates a boundary violation and is against professional standards of practice (B)."
+        },
+        {
+            id: 45,
+            v: "A nurse manager is resolving a conflict between two staff nurses. Which approach is most effective for long-term resolution?",
+            a: "Telling both nurses to stop talking to each other.",
+            b: "Encouraging both nurses to express their concerns and work toward a compromise.",
+            c: "Transferring one of the nurses to a different unit.",
+            d: "Deciding for them who is right and who is wrong.",
+            k: "B",
+            str: "STR: Transferring one nurse (C) to prevent further issues.",
+            scfhs: "SCFHS: (B) 'Management'. Collaboration and compromise (B) are the best conflict resolution strategies to build a healthy work environment."
+        },
+        {
+            id: 46,
+            v: "A nurse is caring for a patient who only speaks a language the nurse does not understand. The patient's 10-year-old child offers to translate. What is the nurse's best action?",
+            a: "Use the child as a translator for all medical discussions.",
+            b: "Secure a trained medical interpreter to ensure accurate communication.",
+            c: "Use hand gestures and hope the patient understands.",
+            d: "Wait for the child to grow up so they understand the medical terms.",
+            k: "B",
+            str: "STR: Use the child (A) since they are already there.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Using children as interpreters is unprofessional and dangerous. A trained medical interpreter (B) ensures confidentiality and accuracy."
+        },
+        {
+            id: 47,
+            v: "A nurse is documenting a verbal order from a physician during an emergency. What is the 'Legal' requirement for this order?",
+            a: "The nurse must sign the physician's name.",
+            b: "The physician must sign the order within a specific timeframe (usually 24 hours).",
+            c: "A verbal order is not legal and should not be followed.",
+            d: "The nurse must have another nurse witness the phone call.",
+            k: "B",
+            str: "STR: The nurse signs for the physician (A).",
+            scfhs: "SCFHS: (B) 'Legal'. In emergencies, verbal orders are allowed, but for the medical record to be legally complete, the ordering physician must authenticate/sign it later (B)."
+        },
+        {
+            id: 48,
+            v: "A patient with terminal cancer is in severe pain and requests an increase in morphine. The nurse knows that increasing the dose might slightly shorten the patient's life. This is an application of which concept?",
+            a: "Euthanasia.",
+            b: "The Principle of Double Effect.",
+            c: "Malpractice.",
+            d: "Assisted Suicide.",
+            k: "B",
+            str: "STR: Euthanasia (A) because it ends life.",
+            scfhs: "SCFHS: (B) 'Ethical'. The 'Double Effect' (B) allows for an action that has a good intended effect (pain relief) even if it has a foreseeable bad effect (shortened life)."
+        },
+        {
+            id: 49,
+            v: "Which patient would be considered 'Competent' to give informed consent?",
+            a: "A patient who just received a dose of intravenous morphine.",
+            b: "An 18-year-old patient who is alert, oriented, and understands the procedure.",
+            c: "A patient with advanced Alzheimer's who is confused.",
+            d: "A 15-year-old who is living at home with their parents.",
+            k: "B",
+            str: "STR: A patient on morphine (A) because they are relaxed.",
+            scfhs: "SCFHS: (B) 'Legal'. Competency requires the patient to be an adult (or emancipated minor) and in a state of mind where they can process information and make a choice."
+        },
+        {
+            id: 50,
+            v: "A nurse discovers a patient has been placed in restraints without a physician's order. What is the nurse's immediate action?",
+            a: "Wait for the next doctor's rounds to get the order.",
+            b: "Remove the restraints immediately and assess the patient's safety.",
+            c: "Leave the restraints on but document that they were needed.",
+            d: "Call the family to ask if they mind the restraints.",
+            k: "B",
+            str: "STR: Wait for the next rounds (A) to get the order.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Applying restraints without an order is false imprisonment and battery. The nurse must remove them (B) and find safer ways to manage the patient."
+        },
+      {
+            id: 51,
+            v: "A nurse provides a patient's medical diagnosis to an individual identifying as a journalist over the phone. This action is a violation of which ethical principle?",
+            a: "Beneficence.",
+            b: "Confidentiality.",
+            c: "Justice.",
+            d: "Autonomy.",
+            k: "B",
+            str: "STR: Autonomy (D) because the nurse did not respect the journalist's right to know.",
+            scfhs: "SCFHS: (B) 'Legal'. Nurses are prohibited from disclosing patient medical information to unauthorized third parties without the patient's explicit written consent."
+        },
+        {
+            id: 52,
+            v: "Which task is most appropriate for a Registered Nurse (RN) to delegate to an Unlicensed Assistive Personnel (UAP)?",
+            a: "Assisting a stable patient with low aspiration risk during mealtime.",
+            b: "Performing the initial assessment of a newly admitted patient.",
+            c: "Teaching a patient how to self-administer insulin injections.",
+            d: "Evaluating the patient's response to an antihypertensive medication.",
+            k: "A",
+            str: "STR: Teaching the patient (C) because it is a straightforward task.",
+            scfhs: "SCFHS: (A) 'Delegation'. UAPs may assist with Activities of Daily Living (ADLs) for stable patients. Assessment, Teaching, and Evaluation are core RN responsibilities."
+        },
+        {
+            id: 53,
+            v: "A patient refuses to bathe for three days. The nurse forces the patient into the shower and bathes them roughly. Legally, this action is classified as:",
+            a: "Assault.",
+            b: "Battery.",
+            c: "Negligence.",
+            d: "Slander.",
+            k: "B",
+            str: "STR: Assault (A) because the nurse threatened the patient.",
+            scfhs: "SCFHS: (B) 'Legal'. Battery is the intentional and unwanted physical contact without consent, including forcing a treatment or hygiene act against a patient's will."
+        },
+        {
+            id: 54,
+            v: "A nurse notes a physician has prescribed an unusually high medication dose that could be fatal. The nurse contacts the physician, who insists the dose be given. What is the nurse's next action?",
+            a: "Administer the medication as ordered by the physician.",
+            b: "Refuse to give the dose and report the concern through the chain of command.",
+            c: "Ask another nurse to administer the medication instead.",
+            d: "Administer half of the prescribed dose.",
+            k: "B",
+            str: "STR: Administer the medication (A) because the physician is ultimately responsible.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Nurses have a legal duty to refuse to carry out an unsafe order. If the physician persists, the nurse must escalate to a supervisor."
+        },
+        {
+            id: 55,
+            v: "A nurse accidentally discards a tissue specimen obtained during surgery before it is sent to the lab. What is the priority nursing action?",
+            a: "Conceal the error to avoid professional disciplinary action.",
+            b: "Notify the surgeon immediately and complete an incident report.",
+            c: "Retrieve a different tissue sample from the waste and label it.",
+            d: "Shift the blame to the Unlicensed Assistive Personnel (UAP).",
+            k: "B",
+            str: "STR: Retrieve a different sample (C) so the patient does not need repeat surgery.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Integrity (Veracity) and accountability are essential. Errors must be reported immediately so that clinical mitigation can occur."
+        },
+        {
+            id: 56,
+            v: "A competent patient decides to leave the hospital Against Medical Advice (AMA). What is the primary nursing responsibility?",
+            a: "Lock the room door to prevent the patient from leaving for their own safety.",
+            b: "Explain the health risks of leaving and request the patient sign the AMA form.",
+            c: "Call hospital security to physically restrain the patient.",
+            d: "Inform the patient that their insurance coverage will be automatically cancelled.",
+            k: "B",
+            str: "STR: Lock the door (A) for the patient's own safety.",
+            scfhs: "SCFHS: (B) 'Legal'. Competent adults have the right to refuse care. The nurse's role is to ensure the patient is fully informed of the risks before departing."
+        },
+        {
+            id: 57,
+            v: "Which ethical principle is applied when a nurse keeps a promise to return to a patient's room within 10 minutes?",
+            a: "Justice.",
+            b: "Fidelity.",
+            c: "Beneficence.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Veracity (D) because the nurse was truthful.",
+            scfhs: "SCFHS: (B) 'Ethical'. Fidelity refers to the principle of faithfulness and keeping promises or commitments made to patients."
+        },
+        {
+            id: 58,
+            v: "A nurse observes a colleague documenting a physical assessment that was never actually performed. What action should be taken?",
+            a: "Ignore it to maintain a positive working relationship with peers.",
+            b: "Report the falsification of medical records to the unit manager.",
+            c: "Secretly delete the documentation from the electronic system.",
+            d: "Perform the assessment personally but do not report the colleague.",
+            k: "B",
+            str: "STR: Delete the documentation (C) to clean up the medical record.",
+            scfhs: "SCFHS: (B) 'Legal'. Falsifying medical records is a severe legal and ethical breach. Nurses must report unprofessional conduct to ensure patient safety."
+        },
+        {
+            id: 59,
+            v: "The principle of 'Justice' is best exemplified by which nursing action?",
+            a: "Spending more time with a patient who is more likeable.",
+            b: "Allocating time and resources fairly based on the clinical needs of all patients.",
+            c: "Providing priority care to patients who pay for private rooms.",
+            d: "Allowing patients to choose their own bath times.",
+            k: "B",
+            str: "STR: Providing priority care (C) to self-paying patients.",
+            scfhs: "SCFHS: (B) 'Ethical'. Justice involves providing fair, equitable, and impartial care to all patients regardless of socioeconomic status."
+        },
+        {
+            id: 60,
+            v: "A nurse administers medication to the wrong patient, but no harm occurs. Does the nurse still need to complete an incident report?",
+            a: "No, because there was no injury to the patient.",
+            b: "Yes, to help identify system failures in the medication delivery process.",
+            c: "No, as long as the patient did not realize a mistake was made.",
+            d: "Yes, so the nurse can be formally punished.",
+            k: "B",
+            str: "STR: No (A) because there was no danger, so there is no issue.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Incident reports are not for punishment; they are risk management tools used to improve systems and prevent future errors."
+        },
+        {
+            id: 61,
+            v: "Which condition would render a patient 'incompetent' to sign an informed consent?",
+            a: "A patient who was recently diagnosed with diabetes mellitus.",
+            b: "A patient who is under the influence of high-dose sedative medication.",
+            c: "A patient who is 70 years of age.",
+            d: "A patient who refuses treatment despite a life-threatening risk.",
+            k: "B",
+            str: "STR: The 70-year-old patient (C) due to age-related factors.",
+            scfhs: "SCFHS: (B) 'Legal'. Mental competency is required for consent. Medications that alter the level of consciousness make a patient legally unable to make decisions."
+        },
+        {
+            id: 62,
+            v: "A nurse documents in the progress notes that a patient is 'very lazy and refuses to assist in their own recovery.' This could be considered:",
+            a: "Slander.",
+            b: "Libel.",
+            c: "Assault.",
+            d: "Negligence.",
+            k: "B",
+            str: "STR: Slander (A) because it damages the patient's reputation.",
+            scfhs: "SCFHS: (B) 'Legal'. Libel is written defamation. Nurses must use objective language in documentation rather than subjective, insulting opinions."
+        },
+        {
+            id: 63,
+            v: "What is the primary responsibility of the nurse when acting as a witness for an Informed Consent signature?",
+            a: "Explaining the surgical procedure in detail.",
+            b: "Ensuring the patient signs voluntarily and is the correct individual.",
+            c: "Guaranteeing that the surgery will be 100% successful.",
+            d: "Taking over the physician's responsibility if the physician is busy.",
+            k: "B",
+            str: "STR: Explaining the procedure (A) so the patient understands.",
+            scfhs: "SCFHS: (B) 'Legal'. The nurse witnesses that the signature is authentic and given without coercion. Explaining the procedure remains the physician's duty."
+        },
+        {
+            id: 64,
+            v: "The principle of 'Non-maleficence' is best applied in which situation?",
+            a: "Providing health education regarding a low-sodium diet.",
+            b: "Immediately stopping an IV infusion that shows signs of phlebitis.",
+            c: "Offering the patient choices regarding delivery methods.",
+            d: "Maintaining the confidentiality of a patient's HIV diagnosis.",
+            k: "B",
+            str: "STR: Offering choices (C) to respect the patient.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Non-maleficence means 'to do no harm.' Stopping a problematic IV prevents further tissue injury to the patient."
+        },
+        {
+            id: 65,
+            v: "A nurse finds a patient lying on the bathroom floor. After assessing and stabilizing the patient, what is the correct documentation step?",
+            a: "Document in the chart: 'Patient fell due to slippery floor; incident report filed'.",
+            b: "Record the factual event in the chart and complete an incident report separately without mentioning it in the chart.",
+            c: "Do not document anything in the medical record to avoid a lawsuit.",
+            d: "Only complete the incident report.",
+            k: "B",
+            str: "STR: Mention the incident report in the medical record (A) for transparency.",
+            scfhs: "SCFHS: (B) 'Legal'. The incident report is an internal document. Mentioning it in the medical record (A) makes it 'discoverable' by lawyers in a lawsuit."
+        },
+        {
+            id: 66,
+            v: "A nurse instructs a UAP to measure vital signs on a patient who just returned from the recovery room and is hemodynamically unstable. Is this appropriate?",
+            a: "Yes, because the UAP is competent in measuring vital signs.",
+            b: "No, because unstable patients require direct assessment by the RN.",
+            c: "Yes, as long as the RN checks the results later.",
+            d: "No, because UAPs are forbidden from touching post-operative patients.",
+            k: "B",
+            str: "STR: Yes (A) so the RN can focus on other tasks.",
+            scfhs: "SCFHS: (B) 'Delegation'. One of the '5 Rights of Delegation' is 'Right Circumstance.' Clinically unstable patients should not be delegated to a UAP."
+        },
+        {
+            id: 67,
+            v: "A nurse observes a patient being placed in physical restraints without a physician's order. This is a violation of the patient's right to:",
+            a: "Self-actualization.",
+            b: "Freedom from false imprisonment.",
+            c: "Confidentiality.",
+            d: "Beneficence.",
+            k: "B",
+            str: "STR: Beneficence (D) because the nurse failed to do good.",
+            scfhs: "SCFHS: (B) 'Legal'. Restricting a patient's movement without a valid medical reason or written order is considered false imprisonment."
+        },
+        {
+            id: 68,
+            v: "A patient's family asks the nurse to hide a cancer diagnosis from the patient. What is the best nursing action?",
+            a: "Agree to the family's request for the patient's well-being.",
+            b: "Encourage the physician and family to be honest with the patient per the principle of Veracity.",
+            c: "Joke with the patient so they forget to ask about the diagnosis.",
+            d: "Lie and state that the lab results were normal.",
+            k: "B",
+            str: "STR: Agree with the family (A) to prevent patient depression.",
+            scfhs: "SCFHS: (B) 'Ethical'. Veracity (truth-telling) is the patient's right to know their health status so they can make autonomous decisions."
+        },
+        {
+            id: 69,
+            v: "Which of the following elements MUST be present to prove Malpractice has occurred?",
+            a: "Malicious intent by the nurse.",
+            b: "Duty, Breach of Duty, Causation, and Harm/Injury.",
+            c: "An eyewitness who saw the event occur.",
+            d: "Only the occurrence of a medication dosage error.",
+            k: "B",
+            str: "STR: Malicious intent (A) must be proven first.",
+            scfhs: "SCFHS: (B) 'Legal'. All four elements must be legally proven for a malpractice claim to be upheld in court."
+        },
+        {
+            id: 70,
+            v: "A nurse is caring for a terminal patient in severe pain. The patient asks for help to 'end their life sooner.' What is the professional response?",
+            a: "Administer a lethal dose of morphine as requested by the patient.",
+            b: "Explain that assisted suicide violates nursing codes of ethics and the law.",
+            c: "Leave the patient alone so they can attempt it themselves.",
+            d: "Laugh at the patient's request.",
+            k: "B",
+            str: "STR: Administer the morphine (A) to relieve the patient's suffering.",
+            scfhs: "SCFHS: (B) 'Ethical'. Nurses have a duty to provide palliative care, but are legally prohibited from active participation in ending a patient's life."
+        },
+        {
+            id: 71,
+            v: "An emergency department nurse provides care to an unconscious patient. Consent in this case is considered:",
+            a: "Informed consent.",
+            b: "Implied consent.",
+            c: "Verbal consent.",
+            d: "Written consent.",
+            k: "B",
+            str: "STR: Informed consent (A) obtained from the family via phone.",
+            scfhs: "SCFHS: (B) 'Legal'. In life-threatening emergencies where a patient is unconscious, the law assumes the patient would consent to life-saving treatment."
+        },
+        {
+            id: 72,
+            v: "A nurse accidentally administers a medication IM when the order was IV. The nurse reports the error immediately. This demonstrates:",
+            a: "Non-maleficence.",
+            b: "Accountability.",
+            c: "Justice.",
+            d: "Paternalism.",
+            k: "B",
+            str: "STR: Paternalism (D) because the nurse acted like a parent.",
+            scfhs: "SCFHS: (B) 'Ethical'. Accountability is the willingness to accept the consequences of professional actions and admit mistakes honestly."
+        },
+        {
+            id: 73,
+            v: "A nurse is accused of Negligence. What is the most accurate definition of negligence in nursing?",
+            a: "An intentional act performed to harm the patient.",
+            b: "Failure to perform an act that a competent nurse would perform in a similar situation.",
+            c: "Refusing to provide care to a patient who is disliked.",
+            d: "Intentionally providing false information to a physician.",
+            k: "B",
+            str: "STR: An intentional act (A) performed to harm.",
+            scfhs: "SCFHS: (B) 'Legal'. Negligence is a failure to act according to reasonable standards of care, whether due to forgetfulness or carelessness, but without malicious intent."
+        },
+        {
+            id: 74,
+            v: "A nurse uploads a photo of a patient's wound to social media without showing the patient's face for 'educational purposes.' Is this allowed?",
+            a: "Yes, as long as the patient's face is not visible.",
+            b: "No, because it violates patient privacy and institutional confidentiality policies.",
+            c: "Yes, if the nurse receives many 'likes' and the education is effective.",
+            d: "No, unless the nurse uses a private social media account.",
+            k: "B",
+            str: "STR: Yes (A) as long as no identity is revealed.",
+            scfhs: "SCFHS: (B) 'Legal'. Sharing patient clinical information on public platforms without official authorization is a severe breach of privacy and ethics."
+        },
+        {
+            id: 75,
+            v: "An elderly patient wants to sign a legal document, but the nurse suspects pressure from their child. What is the best action?",
+            a: "Ignore it as it is a private family matter.",
+            b: "Ask the child to leave and privately ask the patient if they feel pressured.",
+            c: "Ask the hospital manager to call the police immediately.",
+            d: "Refuse to witness the signature without providing a reason.",
+            k: "B",
+            str: "STR: Ignore it (A) to avoid offending the family.",
+            scfhs: "SCFHS: (B) 'Ethical'. As a patient advocate, the nurse must ensure that patient decisions are made freely without coercion from others."
+        },
+      {
+            id: 76,
+            v: "A nurse is caring for a patient who is a victim of domestic violence. The patient's partner arrives and demands to see the patient's medical records. What is the nurse's priority action?",
+            a: "Allow the partner to see the records if they show proof of marriage.",
+            b: "Deny access to the records and ensure the patient's safety and privacy.",
+            c: "Call the doctor to ask for permission to show the records.",
+            d: "Give the partner a summary of the patient's condition to avoid a conflict.",
+            k: "B",
+            str: "STR: Give a summary (D) to prevent the partner from becoming aggressive.",
+            scfhs: "SCFHS: (B) 'Confidentiality'. Medical records are private. In cases of suspected abuse, protecting the patient's privacy and physical safety is a critical nursing and legal duty."
+        },
+        {
+            id: 77,
+            v: "A nurse is assigned to a patient who has been involuntarily committed to a psychiatric unit. Which right does the patient still retain?",
+            a: "The right to leave the hospital whenever they wish.",
+            b: "The right to refuse psychotropic medications (unless a court order states otherwise).",
+            c: "The right to carry weapons for self-protection.",
+            d: "The right to hide their symptoms from the clinical staff.",
+            k: "B",
+            str: "STR: The right to leave (A) because everyone has otonomy.",
+            scfhs: "SCFHS: (B) 'Legal'. Involuntary commitment only limits the right to leave. Patients generally still maintain the right to informed consent and the right to refuse treatment/medications."
+        },
+        {
+            id: 78,
+            v: "A nurse manager discovers that a nurse has been accessing the electronic health records (EHR) of patients not assigned to them out of curiosity. This is a violation of:",
+            a: "The Nurse Practice Act only.",
+            b: "HIPAA and the principle of Confidentiality.",
+            c: "Beneficence and Justice.",
+            d: "Standard surgical protocols.",
+            k: "B",
+            str: "STR: Standard surgical protocols (D).",
+            scfhs: "SCFHS: (B) 'Legal'. Accessing records without a professional 'need to know' is a major breach of HIPAA and privacy laws, often resulting in immediate termination."
+        },
+        {
+            id: 79,
+            v: "A patient with a terminal illness tells the nurse, 'I don't want any more tests or treatments; I just want to go home.' Which ethical principle is the nurse supporting by communicating this to the doctor?",
+            a: "Paternalism.",
+            b: "Autonomy.",
+            c: "Veracity.",
+            d: "Non-maleficence.",
+            k: "B",
+            str: "STR: Paternalism (A) as the nurse is acting in the patient's best interest.",
+            scfhs: "SCFHS: (B) 'Ethical'. Autonomy is the right of a competent patient to make their own choices, including the right to refuse further life-sustaining treatment."
+        },
+        {
+            id: 80,
+            v: "An RN is working with a LPN and a UAP. Which patient should the RN personally assess instead of delegating the task?",
+            a: "A 2-day post-operative patient who is stable and walking.",
+            b: "A patient who just returned from a bronchoscopy and is having difficulty breathing.",
+            c: "A patient with a chronic wound that needs a dressing change.",
+            d: "A patient scheduled for physical therapy in one hour.",
+            k: "B",
+            str: "STR: A patient with a chronic wound (C) because it is complicated.",
+            scfhs: "SCFHS: (B) 'Priority'. The RN must assess unstable or acutely changing patients. Respiratory distress (B) is an ABC priority that cannot be delegated."
+        },
+        {
+            id: 81,
+            v: "A nurse is caring for a patient who is a child. The parents refuse a life-saving blood transfusion based on religious beliefs. What is the hospital's legal recourse?",
+            a: "The hospital must follow the parents' wishes as they have total authority.",
+            b: "The hospital can seek a court order to provide the treatment in the best interest of the child.",
+            c: "The nurse should give the blood secretly while the parents are at lunch.",
+            d: "The child must decide for themselves regardless of age.",
+            k: "B",
+            str: "STR: Follow the parents' wishes (A) to avoid a lawsuit.",
+            scfhs: "SCFHS: (B) 'Legal'. While adults can refuse treatment for themselves, the legal system generally intervenes to protect the life of a minor when parents refuse life-saving care."
+        },
+        {
+            id: 82,
+            v: "A nurse observes a doctor performing a procedure without using sterile technique, which increases the risk of infection. What is the nurse's ethical obligation?",
+            a: "Ignore it because the doctor has more education.",
+            b: "Immediately speak up and advocate for the patient's safety.",
+            c: "Wait until after the procedure to tell the patient what happened.",
+            d: "Document it in the patient's chart but say nothing to the doctor.",
+            k: "B",
+            str: "STR: Document it (D) for legal protection later.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Patient advocacy and the principle of Non-maleficence (do no harm) require the nurse to intervene in real-time to prevent potential harm."
+        },
+        {
+            id: 83,
+            v: "A nurse is caring for a patient who has been diagnosed with a highly contagious disease that must be reported to the health department. The patient says, 'Don't tell anyone.' What is the nurse's priority?",
+            a: "Respect the patient's confidentiality and keep it secret.",
+            b: "Explain to the patient that the law requires this specific information to be reported for public safety.",
+            c: "Report it anonymously so the patient doesn't get mad.",
+            d: "Tell the patient's employer about the diagnosis.",
+            k: "B",
+            str: "STR: Keep it secret (A) to maintain the patient's trust.",
+            scfhs: "SCFHS: (B) 'Legal'. Mandatory reporting laws for communicable diseases take precedence over individual confidentiality to protect the health of the community."
+        },
+        {
+            id: 84,
+            v: "Which action by the nurse represents 'Professional Boundary Crossing'?",
+            a: "Providing a patient with a brochure about local support groups.",
+            b: "Accepting an invitation to a patient's house for dinner after they are discharged.",
+            c: "Comforting a crying patient by briefly holding their hand.",
+            d: "Documenting a patient's refusal of medication in the chart.",
+            k: "B",
+            str: "STR: Comforting the patient (C) because touching is a boundary issue.",
+            scfhs: "SCFHS: (B) 'Ethical'. Socializing with patients outside of the professional relationship (B) is a boundary violation that can compromise professional judgment and objectivity."
+        },
+        {
+            id: 85,
+            v: "A nurse is caring for a patient who is on 'Suicide Precautions.' The nurse leaves the room for 5 minutes to answer a phone call, and the patient attempts self-harm. This is an example of:",
+            a: "Battery.",
+            b: "Negligence (Breach of Duty).",
+            c: "Assault.",
+            d: "Good Samaritanism.",
+            k: "B",
+            str: "STR: Assault (C) because the patient was harmed.",
+            scfhs: "SCFHS: (B) 'Legal'. When a patient is on constant observation, the nurse has a 'Duty' to stay. Leaving the patient (Breach) leading to harm (Causation/Harm) constitutes negligence."
+        },
+        {
+            id: 86,
+            v: "A nurse is asked by a physician to perform a task that the nurse knows is not within their 'Scope of Practice.' What is the most appropriate response?",
+            a: "Do it anyway if the physician promises to take responsibility.",
+            b: "Respectfully decline and explain that the task is outside the nursing scope of practice.",
+            c: "Perform the task but ask a student nurse to watch.",
+            d: "Wait for the supervisor to leave, then perform the task.",
+            k: "B",
+            str: "STR: Do it (A) to maintain a good working relationship.",
+            scfhs: "SCFHS: (B) 'Legal'. Nurses are legally responsible for their own actions. Performing a task outside the scope of practice is a violation of the Nurse Practice Act, even if a doctor orders it."
+        },
+        {
+            id: 87,
+            v: "A patient with advanced dementia is admitted. The patient's spouse has 'Durable Power of Attorney for Healthcare.' Who should sign the consent for a needed surgery?",
+            a: "The patient, because they are still the one having surgery.",
+            b: "The spouse.",
+            c: "The doctor and the nurse as witnesses.",
+            d: "The patient's oldest child.",
+            k: "B",
+            str: "STR: The patient (A) to respect their otonomy.",
+            scfhs: "SCFHS: (B) 'Legal'. A Durable Power of Attorney (DPOA) designates a surrogate decision-maker for when a patient is no longer mentally competent to make their own choices."
+        },
+        {
+            id: 88,
+            v: "Which ethical principle is violated if a nurse gives a placebo to a patient without their knowledge to 'test' if their pain is real?",
+            a: "Justice.",
+            b: "Veracity.",
+            c: "Beneficence.",
+            d: "Fidelity.",
+            k: "B",
+            str: "STR: Justice (A) because the nurse is being unfair.",
+            scfhs: "SCFHS: (B) 'Ethical'. Veracity is the duty to tell the truth. Deceiving a patient by giving a placebo violates the trust and the patient's right to know what they are receiving."
+        },
+        {
+            id: 89,
+            v: "A nurse is floating to a unit where they are asked to administer an IV medication they are unfamiliar with. What should the nurse do first?",
+            a: "Administer the drug and hope for the best.",
+            b: "Look up the medication in a reliable drug reference and ask an experienced nurse on the unit to supervise.",
+            c: "Refuse to give any medications on the float unit.",
+            d: "Ask the patient if they know what the medication is for.",
+            k: "B",
+            str: "STR: Refuse to give medications (C) for safety.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Professional accountability requires the nurse to ensure they are competent before performing a task. Researching and seeking supervision is the safe approach."
+        },
+        {
+            id: 90,
+            v: "A nurse is caring for a patient who is a victim of a crime. The nurse finds the patient's clothes are covered in blood. How should the nurse handle these items?",
+            a: "Wash the clothes so the patient has something clean to wear home.",
+            b: "Place the items in paper bags, label them, and maintain the chain of custody for evidence.",
+            c: "Throw the clothes away as they are a biohazard.",
+            d: "Give the clothes to the patient's family to take home.",
+            k: "B",
+            str: "STR: Wash the clothes (A) to be helpful to the patient.",
+            scfhs: "SCFHS: (B) 'Legal'. In forensic cases, evidence must be preserved in paper (not plastic) bags to prevent moisture buildup/degradation, and a chain of custody must be documented."
+        },
+        {
+            id: 91,
+            v: "Which principle is applied when a nurse manager ensures that staffing ratios are safe for both the nurses and the patients?",
+            a: "Autonomy.",
+            b: "Non-maleficence.",
+            c: "Slander.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Autonomy (A) because nurses can choose their workload.",
+            scfhs: "SCFHS: (B) 'Ethical'. Non-maleficence (doing no harm) includes ensuring that the environment is safe and that staffing levels do not lead to errors or patient injury."
+        },
+        {
+            id: 92,
+            v: "A nurse is being sued for malpractice. What is the best defense the nurse can have in court?",
+            a: "A good character witness.",
+            b: "Complete, accurate, and timely nursing documentation.",
+            c: "A letter of recommendation from the doctor.",
+            d: "Proving that the patient was difficult to care for.",
+            k: "B",
+            str: "STR: A letter from the doctor (C).",
+            scfhs: "SCFHS: (B) 'Legal'. In the eyes of the law, 'if it wasn't documented, it wasn't done.' Accurate charting is the nurse's primary legal protection."
+        },
+        {
+            id: 93,
+            v: "A nurse is caring for a patient who speaks only a foreign language. The nurse uses a 'Phone Interpreter Service.' Why is this better than using the patient's family?",
+            a: "It is cheaper for the hospital.",
+            b: "Professional interpreters ensure accuracy and maintain patient confidentiality.",
+            c: "Family members usually lie to the patient.",
+            d: "The interpreter service is faster.",
+            k: "B",
+            str: "STR: Family members lie (C) to protect the patient's feelings.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Family members may filter information or lack medical vocabulary. Certified interpreters provide an unbiased and accurate translation of clinical data."
+        },
+        {
+            id: 94,
+            v: "A nurse finds a colleague stealing narcotics from the medicine cabinet. The colleague pleads, 'Don't tell, I'm going through a divorce.' What is the nurse's priority?",
+            a: "Keep the secret to be a supportive friend.",
+            b: "Report the incident to the supervisor to protect patient safety.",
+            c: "Offer to buy the colleague a drink to talk about their problems.",
+            d: "Tell the colleague to only steal from stable patients.",
+            k: "B",
+            str: "STR: Keep the secret (A) to maintain team loyalty.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Impaired practice and drug diversion are major safety risks. Reporting is a legal and ethical requirement to protect patients from harm."
+        },
+        {
+            id: 95,
+            v: "An 85-year-old patient is being discharged to a nursing home. The patient is alert but the daughter is making all the decisions without consulting the patient. The nurse should:",
+            a: "Follow the daughter's instructions as she is the primary caregiver.",
+            b: "Encourage the patient to participate in the discharge planning to respect their autonomy.",
+            c: "Call the police for elder abuse.",
+            d: "Ignore the patient since they are old.",
+            k: "B",
+            str: "STR: Follow the daughter (A) to prevent family conflict.",
+            scfhs: "SCFHS: (B) 'Ethical'. Unless a patient is declared incompetent, they have the legal right to make their own decisions. The nurse must advocate for the patient's voice."
+        },
+        {
+            id: 96,
+            v: "Which type of law deals with the rights and duties of private persons and includes torts like negligence?",
+            a: "Criminal Law.",
+            b: "Civil Law.",
+            c: "Administrative Law.",
+            d: "International Law.",
+            k: "B",
+            str: "STR: Criminal Law (A) because negligence is a crime.",
+            scfhs: "SCFHS: (B) 'Legal'. Civil law (B) covers disputes between individuals (like malpractice suits). Criminal law (A) involves crimes against society/state."
+        },
+        {
+            id: 97,
+            v: "A nurse is caring for a patient who is a minor. The minor's parents are refusing a treatment that is not life-saving but would improve the child's quality of life. The nurse should:",
+            a: "Perform the treatment anyway.",
+            b: "Facilitate a discussion between the healthcare team and parents to explore their concerns.",
+            c: "Tell the parents they are being bad parents.",
+            d: "Ask the child to run away from home.",
+            k: "B",
+            str: "STR: Perform the treatment (A) for the child's good.",
+            scfhs: "SCFHS: (B) 'Ethical'. In non-emergency cases, the nurse's role is to mediate and educate (B). Legal intervention is usually reserved for life-or-death situations."
+        },
+        {
+            id: 98,
+            v: "A nurse is about to give a medication. The patient says, 'That pill looks different than the one I usually take.' What is the nurse's best action?",
+            a: "Tell the patient the color just changed and give the pill.",
+            b: "Stop and re-verify the medication order, dosage, and identity.",
+            c: "Tell the patient they are being uncooperative.",
+            d: "Give the pill and then check the chart later.",
+            k: "B",
+            str: "STR: Tell the patient the color changed (A) to reassure them.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Patients are the last line of defense in medication safety. A patient's concern should always trigger a full re-verification of the 5 rights."
+        },
+        {
+            id: 99,
+            v: "A nurse is assigned to a patient who has a 'Restraint Order' that expired 2 hours ago. The patient is currently sleeping. What should the nurse do?",
+            a: "Leave the restraints on until the patient wakes up.",
+            b: "Remove the restraints and notify the doctor to re-evaluate the need for a new order.",
+            c: "Sign the doctor's name to a new order.",
+            d: "Wait for the next shift to handle it.",
+            k: "B",
+            str: "STR: Leave them on (A) so the patient doesn't fall while waking.",
+            scfhs: "SCFHS: (B) 'Legal'. Restraint orders must be time-limited and frequent re-evaluation is required. Continuing restraints without a valid order is false imprisonment."
+        },
+        {
+            id: 100,
+            v: "Which ethical principle is focused on the 'Duty to be Faithful' to professional commitments and responsibilities?",
+            a: "Beneficence.",
+            b: "Fidelity.",
+            c: "Autonomy.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Beneficence (A) as it means doing good for others.",
+            scfhs: "SCFHS: (B) 'Ethical'. Fidelity involves maintaining the trust within the nurse-patient relationship and being faithful to the profession's code of ethics."
+        },
+      {
+            id: 76,
+            v: "A nurse is caring for a patient who is a victim of domestic violence. The patient's partner arrives and demands to see the patient's medical records. What is the nurse's priority action?",
+            a: "Allow the partner to see the records if they show proof of marriage.",
+            b: "Deny access to the records and ensure the patient's safety and privacy.",
+            c: "Call the doctor to ask for permission to show the records.",
+            d: "Give the partner a summary of the patient's condition to avoid a conflict.",
+            k: "B",
+            str: "STR: Give a summary (D) to prevent the partner from becoming aggressive.",
+            scfhs: "SCFHS: (B) 'Confidentiality'. Medical records are private. In cases of suspected abuse, protecting the patient's privacy and physical safety is a critical nursing and legal duty."
+        },
+        {
+            id: 77,
+            v: "A nurse is assigned to a patient who has been involuntarily committed to a psychiatric unit. Which right does the patient still retain?",
+            a: "The right to leave the hospital whenever they wish.",
+            b: "The right to refuse psychotropic medications (unless a court order states otherwise).",
+            c: "The right to carry weapons for self-protection.",
+            d: "The right to hide their symptoms from the clinical staff.",
+            k: "B",
+            str: "STR: The right to leave (A) because everyone has otonomy.",
+            scfhs: "SCFHS: (B) 'Legal'. Involuntary commitment only limits the right to leave. Patients generally still maintain the right to informed consent and the right to refuse treatment/medications."
+        },
+        {
+            id: 78,
+            v: "A nurse manager discovers that a nurse has been accessing the electronic health records (EHR) of patients not assigned to them out of curiosity. This is a violation of:",
+            a: "The Nurse Practice Act only.",
+            b: "HIPAA and the principle of Confidentiality.",
+            c: "Beneficence and Justice.",
+            d: "Standard surgical protocols.",
+            k: "B",
+            str: "STR: Standard surgical protocols (D).",
+            scfhs: "SCFHS: (B) 'Legal'. Accessing records without a professional 'need to know' is a major breach of HIPAA and privacy laws, often resulting in immediate termination."
+        },
+        {
+            id: 79,
+            v: "A patient with a terminal illness tells the nurse, 'I don't want any more tests or treatments; I just want to go home.' Which ethical principle is the nurse supporting by communicating this to the doctor?",
+            a: "Paternalism.",
+            b: "Autonomy.",
+            c: "Veracity.",
+            d: "Non-maleficence.",
+            k: "B",
+            str: "STR: Paternalism (A) as the nurse is acting in the patient's best interest.",
+            scfhs: "SCFHS: (B) 'Ethical'. Autonomy is the right of a competent patient to make their own choices, including the right to refuse further life-sustaining treatment."
+        },
+        {
+            id: 80,
+            v: "An RN is working with a LPN and a UAP. Which patient should the RN personally assess instead of delegating the task?",
+            a: "A 2-day post-operative patient who is stable and walking.",
+            b: "A patient who just returned from a bronchoscopy and is having difficulty breathing.",
+            c: "A patient with a chronic wound that needs a dressing change.",
+            d: "A patient scheduled for physical therapy in one hour.",
+            k: "B",
+            str: "STR: A patient with a chronic wound (C) because it is complicated.",
+            scfhs: "SCFHS: (B) 'Priority'. The RN must assess unstable or acutely changing patients. Respiratory distress (B) is an ABC priority that cannot be delegated."
+        },
+        {
+            id: 81,
+            v: "A nurse is caring for a patient who is a child. The parents refuse a life-saving blood transfusion based on religious beliefs. What is the hospital's legal recourse?",
+            a: "The hospital must follow the parents' wishes as they have total authority.",
+            b: "The hospital can seek a court order to provide the treatment in the best interest of the child.",
+            c: "The nurse should give the blood secretly while the parents are at lunch.",
+            d: "The child must decide for themselves regardless of age.",
+            k: "B",
+            str: "STR: Follow the parents' wishes (A) to avoid a lawsuit.",
+            scfhs: "SCFHS: (B) 'Legal'. While adults can refuse treatment for themselves, the legal system generally intervenes to protect the life of a minor when parents refuse life-saving care."
+        },
+        {
+            id: 82,
+            v: "A nurse observes a doctor performing a procedure without using sterile technique, which increases the risk of infection. What is the nurse's ethical obligation?",
+            a: "Ignore it because the doctor has more education.",
+            b: "Immediately speak up and advocate for the patient's safety.",
+            c: "Wait until after the procedure to tell the patient what happened.",
+            d: "Document it in the patient's chart but say nothing to the doctor.",
+            k: "B",
+            str: "STR: Document it (D) for legal protection later.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Patient advocacy and the principle of Non-maleficence (do no harm) require the nurse to intervene in real-time to prevent potential harm."
+        },
+        {
+            id: 83,
+            v: "A nurse is caring for a patient who has been diagnosed with a highly contagious disease that must be reported to the health department. The patient says, 'Don't tell anyone.' What is the nurse's priority?",
+            a: "Respect the patient's confidentiality and keep it secret.",
+            b: "Explain to the patient that the law requires this specific information to be reported for public safety.",
+            c: "Report it anonymously so the patient doesn't get mad.",
+            d: "Tell the patient's employer about the diagnosis.",
+            k: "B",
+            str: "STR: Keep it secret (A) to maintain the patient's trust.",
+            scfhs: "SCFHS: (B) 'Legal'. Mandatory reporting laws for communicable diseases take precedence over individual confidentiality to protect the health of the community."
+        },
+        {
+            id: 84,
+            v: "Which action by the nurse represents 'Professional Boundary Crossing'?",
+            a: "Providing a patient with a brochure about local support groups.",
+            b: "Accepting an invitation to a patient's house for dinner after they are discharged.",
+            c: "Comforting a crying patient by briefly holding their hand.",
+            d: "Documenting a patient's refusal of medication in the chart.",
+            k: "B",
+            str: "STR: Comforting the patient (C) because touching is a boundary issue.",
+            scfhs: "SCFHS: (B) 'Ethical'. Socializing with patients outside of the professional relationship (B) is a boundary violation that can compromise professional judgment and objectivity."
+        },
+        {
+            id: 85,
+            v: "A nurse is caring for a patient who is on 'Suicide Precautions.' The nurse leaves the room for 5 minutes to answer a phone call, and the patient attempts self-harm. This is an example of:",
+            a: "Battery.",
+            b: "Negligence (Breach of Duty).",
+            c: "Assault.",
+            d: "Good Samaritanism.",
+            k: "B",
+            str: "STR: Assault (C) because the patient was harmed.",
+            scfhs: "SCFHS: (B) 'Legal'. When a patient is on constant observation, the nurse has a 'Duty' to stay. Leaving the patient (Breach) leading to harm (Causation/Harm) constitutes negligence."
+        },
+        {
+            id: 86,
+            v: "A nurse is asked by a physician to perform a task that the nurse knows is not within their 'Scope of Practice.' What is the most appropriate response?",
+            a: "Do it anyway if the physician promises to take responsibility.",
+            b: "Respectfully decline and explain that the task is outside the nursing scope of practice.",
+            c: "Perform the task but ask a student nurse to watch.",
+            d: "Wait for the supervisor to leave, then perform the task.",
+            k: "B",
+            str: "STR: Do it (A) to maintain a good working relationship.",
+            scfhs: "SCFHS: (B) 'Legal'. Nurses are legally responsible for their own actions. Performing a task outside the scope of practice is a violation of the Nurse Practice Act, even if a doctor orders it."
+        },
+        {
+            id: 87,
+            v: "A patient with advanced dementia is admitted. The patient's spouse has 'Durable Power of Attorney for Healthcare.' Who should sign the consent for a needed surgery?",
+            a: "The patient, because they are still the one having surgery.",
+            b: "The spouse.",
+            c: "The doctor and the nurse as witnesses.",
+            d: "The patient's oldest child.",
+            k: "B",
+            str: "STR: The patient (A) to respect their otonomy.",
+            scfhs: "SCFHS: (B) 'Legal'. A Durable Power of Attorney (DPOA) designates a surrogate decision-maker for when a patient is no longer mentally competent to make their own choices."
+        },
+        {
+            id: 88,
+            v: "Which ethical principle is violated if a nurse gives a placebo to a patient without their knowledge to 'test' if their pain is real?",
+            a: "Justice.",
+            b: "Veracity.",
+            c: "Beneficence.",
+            d: "Fidelity.",
+            k: "B",
+            str: "STR: Justice (A) because the nurse is being unfair.",
+            scfhs: "SCFHS: (B) 'Ethical'. Veracity is the duty to tell the truth. Deceiving a patient by giving a placebo violates the trust and the patient's right to know what they are receiving."
+        },
+        {
+            id: 89,
+            v: "A nurse is floating to a unit where they are asked to administer an IV medication they are unfamiliar with. What should the nurse do first?",
+            a: "Administer the drug and hope for the best.",
+            b: "Look up the medication in a reliable drug reference and ask an experienced nurse on the unit to supervise.",
+            c: "Refuse to give any medications on the float unit.",
+            d: "Ask the patient if they know what the medication is for.",
+            k: "B",
+            str: "STR: Refuse to give medications (C) for safety.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Professional accountability requires the nurse to ensure they are competent before performing a task. Researching and seeking supervision is the safe approach."
+        },
+        {
+            id: 90,
+            v: "A nurse is caring for a patient who is a victim of a crime. The nurse finds the patient's clothes are covered in blood. How should the nurse handle these items?",
+            a: "Wash the clothes so the patient has something clean to wear home.",
+            b: "Place the items in paper bags, label them, and maintain the chain of custody for evidence.",
+            c: "Throw the clothes away as they are a biohazard.",
+            d: "Give the clothes to the patient's family to take home.",
+            k: "B",
+            str: "STR: Wash the clothes (A) to be helpful to the patient.",
+            scfhs: "SCFHS: (B) 'Legal'. In forensic cases, evidence must be preserved in paper (not plastic) bags to prevent moisture buildup/degradation, and a chain of custody must be documented."
+        },
+        {
+            id: 91,
+            v: "Which principle is applied when a nurse manager ensures that staffing ratios are safe for both the nurses and the patients?",
+            a: "Autonomy.",
+            b: "Non-maleficence.",
+            c: "Slander.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Autonomy (A) because nurses can choose their workload.",
+            scfhs: "SCFHS: (B) 'Ethical'. Non-maleficence (doing no harm) includes ensuring that the environment is safe and that staffing levels do not lead to errors or patient injury."
+        },
+        {
+            id: 92,
+            v: "A nurse is being sued for malpractice. What is the best defense the nurse can have in court?",
+            a: "A good character witness.",
+            b: "Complete, accurate, and timely nursing documentation.",
+            c: "A letter of recommendation from the doctor.",
+            d: "Proving that the patient was difficult to care for.",
+            k: "B",
+            str: "STR: A letter from the doctor (C).",
+            scfhs: "SCFHS: (B) 'Legal'. In the eyes of the law, 'if it wasn't documented, it wasn't done.' Accurate charting is the nurse's primary legal protection."
+        },
+        {
+            id: 93,
+            v: "A nurse is caring for a patient who speaks only a foreign language. The nurse uses a 'Phone Interpreter Service.' Why is this better than using the patient's family?",
+            a: "It is cheaper for the hospital.",
+            b: "Professional interpreters ensure accuracy and maintain patient confidentiality.",
+            c: "Family members usually lie to the patient.",
+            d: "The interpreter service is faster.",
+            k: "B",
+            str: "STR: Family members lie (C) to protect the patient's feelings.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Family members may filter information or lack medical vocabulary. Certified interpreters provide an unbiased and accurate translation of clinical data."
+        },
+        {
+            id: 94,
+            v: "A nurse finds a colleague stealing narcotics from the medicine cabinet. The colleague pleads, 'Don't tell, I'm going through a divorce.' What is the nurse's priority?",
+            a: "Keep the secret to be a supportive friend.",
+            b: "Report the incident to the supervisor to protect patient safety.",
+            c: "Offer to buy the colleague a drink to talk about their problems.",
+            d: "Tell the colleague to only steal from stable patients.",
+            k: "B",
+            str: "STR: Keep the secret (A) to maintain team loyalty.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Impaired practice and drug diversion are major safety risks. Reporting is a legal and ethical requirement to protect patients from harm."
+        },
+        {
+            id: 95,
+            v: "An 85-year-old patient is being discharged to a nursing home. The patient is alert but the daughter is making all the decisions without consulting the patient. The nurse should:",
+            a: "Follow the daughter's instructions as she is the primary caregiver.",
+            b: "Encourage the patient to participate in the discharge planning to respect their autonomy.",
+            c: "Call the police for elder abuse.",
+            d: "Ignore the patient since they are old.",
+            k: "B",
+            str: "STR: Follow the daughter (A) to prevent family conflict.",
+            scfhs: "SCFHS: (B) 'Ethical'. Unless a patient is declared incompetent, they have the legal right to make their own decisions. The nurse must advocate for the patient's voice."
+        },
+        {
+            id: 96,
+            v: "Which type of law deals with the rights and duties of private persons and includes torts like negligence?",
+            a: "Criminal Law.",
+            b: "Civil Law.",
+            c: "Administrative Law.",
+            d: "International Law.",
+            k: "B",
+            str: "STR: Criminal Law (A) because negligence is a crime.",
+            scfhs: "SCFHS: (B) 'Legal'. Civil law (B) covers disputes between individuals (like malpractice suits). Criminal law (A) involves crimes against society/state."
+        },
+        {
+            id: 97,
+            v: "A nurse is caring for a patient who is a minor. The minor's parents are refusing a treatment that is not life-saving but would improve the child's quality of life. The nurse should:",
+            a: "Perform the treatment anyway.",
+            b: "Facilitate a discussion between the healthcare team and parents to explore their concerns.",
+            c: "Tell the parents they are being bad parents.",
+            d: "Ask the child to run away from home.",
+            k: "B",
+            str: "STR: Perform the treatment (A) for the child's good.",
+            scfhs: "SCFHS: (B) 'Ethical'. In non-emergency cases, the nurse's role is to mediate and educate (B). Legal intervention is usually reserved for life-or-death situations."
+        },
+        {
+            id: 98,
+            v: "A nurse is about to give a medication. The patient says, 'That pill looks different than the one I usually take.' What is the nurse's best action?",
+            a: "Tell the patient the color just changed and give the pill.",
+            b: "Stop and re-verify the medication order, dosage, and identity.",
+            c: "Tell the patient they are being uncooperative.",
+            d: "Give the pill and then check the chart later.",
+            k: "B",
+            str: "STR: Tell the patient the color changed (A) to reassure them.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Patients are the last line of defense in medication safety. A patient's concern should always trigger a full re-verification of the 5 rights."
+        },
+        {
+            id: 99,
+            v: "A nurse is assigned to a patient who has a 'Restraint Order' that expired 2 hours ago. The patient is currently sleeping. What should the nurse do?",
+            a: "Leave the restraints on until the patient wakes up.",
+            b: "Remove the restraints and notify the doctor to re-evaluate the need for a new order.",
+            c: "Sign the doctor's name to a new order.",
+            d: "Wait for the next shift to handle it.",
+            k: "B",
+            str: "STR: Leave them on (A) so the patient doesn't fall while waking.",
+            scfhs: "SCFHS: (B) 'Legal'. Restraint orders must be time-limited and frequent re-evaluation is required. Continuing restraints without a valid order is false imprisonment."
+        },
+        {
+            id: 100,
+            v: "Which ethical principle is focused on the 'Duty to be Faithful' to professional commitments and responsibilities?",
+            a: "Beneficence.",
+            b: "Fidelity.",
+            c: "Autonomy.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Beneficence (A) as it means doing good for others.",
+            scfhs: "SCFHS: (B) 'Ethical'. Fidelity involves maintaining the trust within the nurse-patient relationship and being faithful to the profession's code of ethics."
+        },
+      {
+            id: 101,
+            v: "A nurse manager is implementing a 'Just Culture' on the unit. What is the primary goal of this approach to medication errors?",
+            a: "To punish any nurse who makes a mistake to prevent future errors.",
+            b: "To differentiate between human error, risky behavior, and reckless conduct while focusing on system improvements.",
+            c: "To keep all errors secret so the hospital is not sued.",
+            d: "To fire nurses who make more than two mistakes.",
+            k: "B",
+            str: "STR: To punish nurses (A) to set an example.",
+            scfhs: "SCFHS: (B) 'Management'. A Just Culture encourages reporting by focusing on systemic issues rather than individual blame for simple human errors.",
+        },
+        {
+            id: 102,
+            v: "In a mass casualty disaster, a nurse must prioritize care for a patient with a 'Red' tag over a 'Black' tag. This is an application of which ethical framework?",
+            a: "Individual Autonomy.",
+            b: "Utilitarianism (The greatest good for the greatest number).",
+            c: "Fidelity.",
+            d: "Veracity.",
+            k: "B",
+            str: "STR: Individual Autonomy (A) because every person counts.",
+            scfhs: "SCFHS: (B) 'Ethical'. Disaster triage uses utilitarian ethics, where limited resources are directed toward those with the highest chance of survival.",
+        },
+        {
+            id: 103,
+            v: "A nurse is caring for a patient who is a minor and is seeking treatment for a sexually transmitted infection (STI). In many jurisdictions, can the minor consent to this treatment without parental notification?",
+            a: "No, parents must always be notified for any treatment of a minor.",
+            b: "Yes, certain conditions like STIs, pregnancy, and substance abuse often allow for minor self-consent.",
+            c: "Only if the minor pays for the treatment in cash.",
+            d: "Only if the minor is over 17 years old.",
+            k: "B",
+            str: "STR: No (A) because the parents are legally responsible for the child.",
+            scfhs: "SCFHS: (B) 'Legal'. Laws often protect the privacy of minors for sensitive health issues (STIs, contraception) to encourage them to seek necessary medical care.",
+        },
+        {
+            id: 104,
+            v: "Which action by a nurse is considered 'Malpractice' rather than 'Negligence'?",
+            a: "Forgetting to give a scheduled dose of a vitamin supplement.",
+            b: "A nurse-midwife failing to recognize fetal distress during a home birth, resulting in neonatal injury.",
+            c: "Accidentally spilling water on a patient's bedside table.",
+            d: "Leaving a patient's bed in the high position without an injury occurring.",
+            k: "B",
+            str: "STR: Spilling water (C) as it creates a slip hazard.",
+            scfhs: "SCFHS: (B) 'Legal'. Malpractice is 'professional negligence'—it specifically involves a licensed professional failing to meet the standard of care in their specialized field.",
+        },
+        {
+            id: 105,
+            v: "A nurse is caring for a patient who has been declared 'Brain Dead' and is an organ donor. The family is now refusing to allow organ procurement. What is the nurse's role?",
+            a: "Proceed with the surgery since the patient signed a donor card.",
+            b: "Facilitate a meeting between the family and the organ procurement organization (OPO) to address concerns.",
+            c: "Tell the family they are being selfish.",
+            d: "Call the police to arrest the family for obstructing justice.",
+            k: "B",
+            str: "STR: Proceed with surgery (A) as the donor card is a legal contract.",
+            scfhs: "SCFHS: (B) 'Ethical'. While the donor card is legal, hospitals rarely proceed against the strong opposition of the family; the OPO specialist handles these sensitive negotiations.",
+        },
+        {
+            id: 106,
+            v: "Under the Saudi National Patient Safety Goals (NPSG), which of the following is a mandatory requirement before performing an invasive procedure?",
+            a: "The patient must pay the bill in full.",
+            b: "A 'Time-Out' must be performed to verify correct patient, site, and procedure.",
+            c: "The nurse must pray with the patient.",
+            d: "The surgeon must be at least a Consultant level.",
+            k: "B",
+            str: "STR: The patient must pay (A) to ensure insurance coverage.",
+            scfhs: "SCFHS: (B) 'Safe Action'. The 'Time-Out' is a critical safety goal to prevent 'Wrong Site, Wrong Procedure, Wrong Person' surgeries.",
+        },
+        {
+            id: 107,
+            v: "A nurse is asked to witness a 'Telephone Consent' from a patient's next of kin. What is the legal requirement for this process?",
+            a: "The nurse must record the phone call on a personal device.",
+            b: "Two nurses should typically listen to the consent on the line and sign the form as witnesses.",
+            c: "The doctor must bring the phone to the nurse and tell them it's okay.",
+            d: "Telephone consent is never legal.",
+            k: "B",
+            str: "STR: The doctor tells the nurse (C) that it's okay.",
+            scfhs: "SCFHS: (B) 'Legal'. Telephone consent is acceptable in emergencies or when the family is distant; having two witnesses ensures the validity of the verbal agreement.",
+        },
+        {
+            id: 108,
+            v: "A patient's 'Advanced Directive' specifies 'No Artificial Nutrition.' The family wants a feeding tube inserted. Whose wishes take legal precedence?",
+            a: "The family's wishes.",
+            b: "The patient's Advanced Directive.",
+            c: "The doctor's preference.",
+            d: "The hospital's religious affiliation.",
+            k: "B",
+            str: "STR: The family's wishes (A) because they are alive and can sue.",
+            scfhs: "SCFHS: (B) 'Legal'. An Advanced Directive is a legal document that speaks for the patient when they cannot; it must be honored over the family's conflicting wishes.",
+        },
+        {
+            id: 109,
+            v: "A nurse is caring for a patient who is a prisoner. The patient is shackled to the bed. What is the nurse's priority regarding assessment?",
+            a: "Wait for the guard to leave the room before assessing the patient.",
+            b: "Assess the patient's neurovascular status of the shackled limb frequently.",
+            c: "Refuse to care for the patient until the shackles are removed.",
+            d: "Ask the prisoner what crime they committed.",
+            k: "B",
+            str: "STR: Wait for the guard to leave (A) to ensure patient privacy.",
+            scfhs: "SCFHS: (B) 'Safe Action'. While safety is maintained by the guard, the nurse is responsible for preventing injury (Non-maleficence) from the restraints used for security.",
+        },
+        {
+            id: 110,
+            v: "A nurse manager notes that a staff nurse frequently 'up-codes' nursing assessments to make patients appear sicker for higher staffing. This is a violation of:",
+            a: "Autonomy.",
+            b: "Veracity and Integrity.",
+            c: "Fidelity.",
+            d: "Paternalism.",
+            k: "B",
+            str: "STR: Autonomy (A) because the nurse is making independent choices.",
+            scfhs: "SCFHS: (B) 'Ethical'. Falsifying data (Veracity) for any reason, including staffing or billing, is a breach of professional integrity and legal standards.",
+        },
+        {
+            id: 111,
+            v: "A nurse is providing discharge instructions to a patient who is visually impaired. What is the best way to ensure 'Informed' compliance?",
+            a: "Give the patient a standard printed brochure.",
+            b: "Provide the instructions in large print, braille, or audio format, and use 'teach-back'.",
+            c: "Tell the patient to ask their neighbor to read the instructions.",
+            d: "Assume the patient understands if they nod their head.",
+            k: "B",
+            str: "STR: Give a standard brochure (A) as it is the hospital policy.",
+            scfhs: "SCFHS: (B) 'Ethical'. Justice and non-discrimination require providing information in a format the patient can actually use to make informed health decisions.",
+        },
+        {
+            id: 112,
+            v: "Which document serves as the foundation for the nurse's 'Standard of Care' during a malpractice lawsuit?",
+            a: "The nurse's personal nursing school notes.",
+            b: "Institutional policies, professional journals, and national nursing guidelines.",
+            c: "The patient's personal opinion of what care should be.",
+            d: "The local newspaper's report on the incident.",
+            k: "B",
+            str: "STR: Personal notes (A) because they show how the nurse was taught.",
+            scfhs: "SCFHS: (B) 'Legal'. The standard of care is determined by what a 'reasonably prudent nurse' would do, based on established professional guidelines and policies.",
+        },
+        {
+            id: 113,
+            v: "A nurse is caring for a VIP patient and receives a phone call from the hospital CEO asking for a status update. What should the nurse do?",
+            a: "Give the update immediately because it is the CEO.",
+            b: "Verify the patient's permission to share information with hospital administration first.",
+            c: "Tell the CEO to check the computer system themselves.",
+            d: "Lie and say the patient has already been discharged.",
+            k: "B",
+            str: "STR: Give the update (A) to protect the nurse's job.",
+            scfhs: "SCFHS: (B) 'Confidentiality'. Even hospital executives must have a professional 'need to know' or patient consent to access specific clinical details.",
+        },
+        {
+            id: 114,
+            v: "A per-diem nurse is called to work but has a high fever and cough. The nurse decides to go to work because the unit is short-staffed. This action violates which principle?",
+            a: "Justice.",
+            b: "Non-maleficence (Do no harm).",
+            c: "Autonomy.",
+            d: "Fidelity.",
+            k: "B",
+            str: "STR: Fidelity (D) because the nurse was loyal to the unit.",
+            scfhs: "SCFHS: (B) 'Safe Action'. Coming to work while contagious poses a direct risk of harm to vulnerable patients, violating the principle of non-maleficence.",
+        },
+        {
+            id: 115,
+            v: "A patient with terminal cancer is in severe pain. The nurse gives the maximum dose of PRN opioids allowed. The patient’s respirations drop to 8 per minute. What is the priority?",
+            a: "Stop all pain medication permanently.",
+            b: "Assess the patient's level of sedation and comfort; notify the physician.",
+            c: "Immediately give Naloxone and wake the patient up.",
+            d: "Tell the family it is the 'end-of-life' and do nothing.",
+            k: "B",
+            str: "STR: Give Naloxone (C) to reverse the overdose.",
+            scfhs: "SCFHS: (B) 'Safe Action'. In palliative care, the goal is comfort. While safety is important, a slight drop in respiration is often expected; a balanced assessment (B) is needed before reversing pain relief.",
+        },
+        {
+            id: 116,
+            v: "A nurse is caring for a patient who is part of a vulnerable population (e.g., a refugee). The nurse ensures that the patient receives the same pain management as everyone else. This is:",
+            a: "Autonomy.",
+            b: "Justice.",
+            c: "Beneficence.",
+            d: "Paternalism.",
+            k: "B",
+            str: "STR: Beneficence (C) as the nurse is being kind.",
+            scfhs: "SCFHS: (B) 'Ethical'. Justice involves the equitable and fair distribution of healthcare benefits to all patients regardless of their background.",
+        },
+        {
+            id: 117,
+            v: "A nurse is delegating to a UAP. Which instruction is the most legally and professionally complete?",
+            a: "Go take the blood pressure for the patient in Room 12.",
+            b: "Measure the blood pressure for Room 12; if it is higher than 140/90, notify me immediately.",
+            c: "Do the vital signs for the whole floor and let me know if anyone looks sick.",
+            d: "Check the patient's BP when you have some free time.",
+            k: "B",
+            str: "STR: Go take the blood pressure (A).",
+            scfhs: "SCFHS: (B) 'Delegation'. Proper delegation includes the 'Right Direction/Communication,' which specifies the task, time, and specific parameters for reporting back.",
+        },
+        {
+            id: 118,
+            v: "A nurse administers an incorrect IV fluid. The nurse corrects it immediately, and the patient is fine. The nurse decides not to report it to avoid 'bad statistics' for the unit. What is this?",
+            a: "A 'Safe Action' because the patient was not harmed.",
+            b: "An ethical breach of Veracity and a failure of professional accountability.",
+            c: "A smart management decision.",
+            d: "Standard practice in most hospitals.",
+            k: "B",
+            str: "STR: A safe action (A) as reporting would only cause unnecessary stress.",
+            scfhs: "SCFHS: (B) 'Ethical'. All errors, even those without harm (near-misses), must be reported to improve the safety system and ensure transparency.",
+        },
+        {
+            id: 119,
+            v: "Which legal term describes a nurse's obligation to provide care to a patient once the 'nurse-patient relationship' has been established?",
+            a: "Assault.",
+            b: "Duty.",
+            c: "Causation.",
+            d: "Damages.",
+            k: "B",
+            str: "STR: Assault (A) if the nurse leaves.",
+            scfhs: "SCFHS: (B) 'Legal'. 'Duty' is the first element of negligence; it begins when the nurse accepts the assignment for a specific patient.",
+        },
+        {
+            id: 120,
+            v: "A nurse is caring for a patient from a culture where the family head makes all health decisions. The patient is conscious and wants a different treatment. What is the nurse's priority?",
+            a: "Follow the family head's decision to show cultural respect.",
+            b: "Support the patient's individual autonomy while facilitating a culturally sensitive family meeting.",
+            c: "Tell the family head they have no power in the hospital.",
+            d: "Ask the hospital chaplain to convince the patient to follow the family.",
+            k: "B",
+            str: "STR: Follow the family head (A) to avoid cultural conflict.",
+            scfhs: "SCFHS: (B) 'Ethical'. While cultural competence is vital, the legal and ethical priority in most modern healthcare systems remains the competent individual's autonomy (B).",
+        }
+       // TERUSKAN SAMPAI 100 DENGAN FORMAT YANG SAMA
+   ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let timerInterval;
+    let secondsElapsed = 0;
+    let selectedOption = null;
+
+    function startExam() {
+        const nameInput = document.getElementById('candidate-name').value;
+        if (!nameInput) return alert("Please enter your name");
+        
+        document.getElementById('display-name').innerText = "Nurse: " + nameInput;
+        document.getElementById('welcome-screen').classList.remove('active');
+        document.getElementById('exam-screen').classList.add('active');
+        
+        startTimer();
+        loadQuestion();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            secondsElapsed++;
+            let mins = Math.floor(secondsElapsed / 60);
+            let secs = secondsElapsed % 60;
+            document.getElementById('timer-text').innerText = 
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        const q = rawQuestions[currentQuestionIndex];
+        selectedOption = null;
+        
+        document.getElementById('progress-text').innerText = `Q ${currentQuestionIndex + 1}/${rawQuestions.length}`;
+        document.getElementById('vignette').innerText = q.v;
+        document.getElementById('rationale-area').style.display = 'none';
+        document.getElementById('next-btn').disabled = true;
+        document.getElementById('rat-btn').disabled = true;
+
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const choiceTexts = [q.a, q.b, q.c, q.d];
+
+        choiceTexts.forEach((text, index) => {
+            const button = document.createElement('button');
+            button.className = 'opt';
+            button.innerText = `${letters[index]}. ${text}`;
+            button.onclick = () => selectChoice(button, letters[index]);
+            optionsDiv.appendChild(button);
+        });
+    }
+
+    function selectChoice(element, letter) {
+        const allOpts = document.querySelectorAll('.opt');
+        allOpts.forEach(opt => opt.classList.remove('selected'));
+        element.classList.add('selected');
+        
+        selectedOption = letter;
+        document.getElementById('next-btn').disabled = false;
+        document.getElementById('rat-btn').disabled = false;
+    }
+
+    function showRationale() {
+        const q = rawQuestions[currentQuestionIndex];
+        const area = document.getElementById('rationale-area');
+        
+        area.innerHTML = `
+            <p><strong>Correct Answer: ${q.k}</strong></p>
+            <p><strong>Strategy:</strong> ${q.str}</p>
+            <p><strong>Rationale:</strong> ${q.scfhs}</p>
+        `;
+        area.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        if (selectedOption === rawQuestions[currentQuestionIndex].k) {
+            score++;
+        }
+
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < rawQuestions.length) {
+            loadQuestion();
+        } else {
+            finishExam();
+        }
+    }
+
+    function finishExam() {
+        clearInterval(timerInterval);
+        document.getElementById('exam-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+        
+        const percent = Math.round((score / rawQuestions.length) * 100);
+        document.getElementById('score-display').innerText = percent + "%";
+        
+        const feedback = percent >= 70 ? "Excellent! You are ready for the SCFHS Exam." : "Keep practicing. Focus on Safety Protocols.";
+        document.getElementById('feedback-text').innerText = feedback;
+    }
+</script>
+</body>
+</html>
+
+  
+  
+      
+  
+
+  
